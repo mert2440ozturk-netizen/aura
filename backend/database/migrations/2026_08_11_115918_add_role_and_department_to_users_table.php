@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('role_id')
                 ->nullable()
                 ->constrained()
-                ->nullOnDdelete();
+                ->nullOnDelete();
 
             $table->foreignId('department_id')
                 ->nullable()      // sütunun null değer almasına izin verir.
