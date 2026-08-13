@@ -3,17 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Nette\Schema\ValidationException;
-use App\Models\User;
-use App\Models\Role;
 
 class AuthController extends Controller
 {
-
-    public function register(Request $request):JsonResponse
+    public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -21,12 +20,12 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        //her yeni kayıt olan kullanıcı varsayılan olarak 'calisan' rolüne sahip olsun" mantığını güvenli bir şekilde kurar
+        // her yeni kayıt olan kullanıcı varsayılan olarak 'calisan' rolüne sahip olsun" mantığını güvenli bir şekilde kurar
         $employeeRole = Role::firstOrCreate([
             'name' => 'calisan',
         ]);
 
-        $user = user::create([
+        $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'], // Hash işlemi görünmez bir şekilde user.php modelinde yaptım.
@@ -39,7 +38,7 @@ class AuthController extends Controller
             'message' => 'kullanıcı başarıyla oluşturuldu.',
             'user' => $user->load('role', 'department'),
             'token' => $token,
-        ],201); //"201 = yeni bir kaynak başarıyla oluşturuldu" anlamına gelir.
+        ], 201); // "201 = yeni bir kaynak başarıyla oluşturuldu" anlamına gelir.
 
     }
 
@@ -58,18 +57,20 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
+
         return response()->json([
             'message' => 'giriş başarılı',
             'user' => $user->load('role', 'department'),
-            'token'  => $token,
-        ]); //login'de yeni bir kaynak "oluşturulmadığı" için 201 yerine 200 kullanılması doğru. Burada durum kodu belirtilmemiş, yani varsayılan olan 200 OK dönüyor
+            'token' => $token,
+        ]); // login'de yeni bir kaynak "oluşturulmadığı" için 201 yerine 200 kullanılması doğru. Burada durum kodu belirtilmemiş, yani varsayılan olan 200 OK dönüyor
     }
 
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
+
         return response()->json([
-            'message' => 'çıkış başarılı'
+            'message' => 'çıkış başarılı',
         ]);
     }
 }

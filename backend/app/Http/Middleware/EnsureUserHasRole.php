@@ -17,7 +17,7 @@ class EnsureUserHasRole
     {
         $user = $request->user();
 
-        if(! $user || ! $user->role || ! in_array($user->role->name, $roles, true)) { // short-circuit evaluation
+        if (! $user || ! $user->role || ! in_array($user->role->name, $roles, true)) { // short-circuit evaluation
             abort(403, 'bu işlem için yetkiniz bulunmuyor.');
         }
 
