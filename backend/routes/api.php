@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\DocumentController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -37,5 +38,13 @@ Route::middleware('auth:sanctum')->group(function () {
         '/dashboard/summary',
         [DashboardController::class, 'summary']
     );
+
+    /*
+     * Yalnızca giriş yapmış kullanıcı dosya yükleyebilir.
+     */
+    Route::post('/documents', [DocumentController::class, 'store']);
+
+    Route::get('/documents', [DocumentController::class, 'index']);
+    Route::post('/documents', [DocumentController::class, 'store']);
 
 });
