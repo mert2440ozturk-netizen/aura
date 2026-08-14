@@ -42,8 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
     /*
      * Yalnızca giriş yapmış kullanıcı dosya yükleyebilir.
      */
-    Route::post('/documents', [DocumentController::class, 'store']);
-
     Route::get('/documents', [DocumentController::class, 'index']);
     Route::post('/documents', [DocumentController::class, 'store']);
 
