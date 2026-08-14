@@ -11,6 +11,7 @@ use RuntimeException;
 use Throwable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use App\Jobs\DocumentProcessingJob;
 
 class DocumentController extends Controller
 {
@@ -108,6 +109,8 @@ class DocumentController extends Controller
                 'message' => 'Doküman yüklenirken beklenmeyen bir hata oluştu.',
             ], 500);
         }
+
+        DocumentProcessingJob::dispatch($document); // Bu satır job’ın handle() metodunu doğrudan çalıştırmaz. QUEUE_CONNECTION=redis olduğu için job bilgilerini Redis kuyruğuna ekler.
 
         return response()->json([
             'message' => 'Doküman başarıyla yüklendi.',

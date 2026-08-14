@@ -53,6 +53,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       PYTHON_SERVICE_URL: http://python:8000
+      PYTHON_INTERNAL_API_KEY: ${INTERNAL_API_KEY}
     ports:
       - "${LARAVEL_PORT}:8080"
     depends_on:
