@@ -106,7 +106,7 @@
         </a>
 
         <a
-            href="#"
+            href="{{ route('admin.documents.index') }}"
             class="flex min-h-12 items-center
                    gap-3 rounded-xl border-l-4
                    border-transparent px-3
@@ -361,5 +361,7 @@
         closeSidebar
     );
 </script>
+
+@stack('scripts')
 </body>
 </html>

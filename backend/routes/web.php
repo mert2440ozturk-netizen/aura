@@ -11,3 +11,8 @@ Route::get(
     '/admin/dashboard',
     [DashboardController::class, 'index']
 )->name('admin.dashboard');
+
+Route::view(
+    '/admin/documents',
+    'admin.documents.index'
+)->name('admin.documents.index');
