@@ -9,7 +9,18 @@ class DocumentProcessRequest(BaseModel):
     mime_type: str = Field(min_length=1)
 
 
+class DocumentSectionResponse(BaseModel):
+    text: str
+    page_number: int | None = None
+    sheet_name: str | None = None
+    extraction_method: Literal["text", "ocr"]
+
+
 class DocumentProcessResponse(BaseModel):
     document_id: int
     status: Literal["processed"]
     message: str
+    file_type: Literal["pdf", "docx", "xlsx"]
+    page_count: int | None = None
+    text: str
+    sections: list[DocumentSectionResponse]
