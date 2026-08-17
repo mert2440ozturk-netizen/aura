@@ -9,14 +9,18 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Throwable;
 
-class DocumentProcessingJob implements ShouldQueue // Laravel’e bu sınıfın hemen çalıştırılmayacağını, queue’ya gönderileceğini söyler.
+class DocumentProcessingJob implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1; // Job başarısız olursa bu görev kapsamında yalnızca bir kez çalıştırılmasını sağlar. Böylece Python kapalıyken sürekli tekrar denenmez.
+    public int $tries = 1;
+
+    public int $timeout = 180;
+
+    public bool $failOnTimeout = true;
 
     public function __construct(
-        public Document $document // Job oluşturulurken hangi belgenin işleneceğini saklar. Laravel Redis’e bütün model verisini doldurmak yerine çoğunlukla model kimliğini kaydeder; worker çalışırken modeli veritabanından yeniden getirir.
+        public Document $document
     ) {
     }
 
@@ -47,7 +51,8 @@ class DocumentProcessingJob implements ShouldQueue // Laravel’e bu sınıfın 
                 ->withHeaders([
                     'X-Internal-API-Key' => $apiKey,
                 ])
-                ->timeout(10)
+                ->connectTimeout(5)
+                ->timeout(120)
                 ->post(
                     rtrim($serviceUrl, '/')
                     . '/internal/documents/process',
@@ -58,7 +63,7 @@ class DocumentProcessingJob implements ShouldQueue // Laravel’e bu sınıfın 
                     ]
                 );
 
-            $response->throw(); // FastAPI 400, 401, 422 veya 500 gibi başarısız bir cevap verirse exception oluşturur.
+            $response->throw();
 
             if ($response->json('status') !== 'processed') {
                 throw new RuntimeException(
@@ -68,15 +73,16 @@ class DocumentProcessingJob implements ShouldQueue // Laravel’e bu sınıfın 
 
             $this->document->update([
                 'status' => Document::STATUS_PROCESSED,
+                'page_count' => $response->json('page_count'),
                 'processing_error' => null,
             ]);
-        } catch (Throwable $exception) { // FastAPI kapalı olması, yanlış anahtar, zaman aşımı veya beklenmeyen cevap gibi hataları yakalar.
+        } catch (Throwable $exception) {
             $this->document->update([
                 'status' => Document::STATUS_FAILED,
                 'processing_error' => $exception->getMessage(),
             ]);
 
-            throw $exception; // hatanın Laravel queue sistemi tarafından da başarısız job olarak görülmesini sağlar.
+            throw $exception;
         }
     }
 }

@@ -54,6 +54,8 @@ services:
       REDIS_PORT: 6379
       PYTHON_SERVICE_URL: http://python:8000
       PYTHON_INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+    volumes:
+      - document_storage:/var/www/html/storage/app/private
     ports:
       - "${LARAVEL_PORT}:8080"
     depends_on:
@@ -85,6 +87,9 @@ services:
       DB_DATABASE: ${DB_DATABASE}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
+      DOCUMENT_STORAGE_PATH: /shared/documents
+    volumes:
+      - document_storage:/shared/documents:ro
     ports:
       - "${PYTHON_PORT}:8000"
     depends_on:
@@ -107,3 +112,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  document_storage:
