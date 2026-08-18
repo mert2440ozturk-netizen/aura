@@ -14,7 +14,13 @@ from app.parsers import (
     ParserFactory,
     UnsupportedDocumentTypeError,
 )
+from app.processors import (
+    TextChunker,
+    TextCleaner,
+)
 from app.schemas.document import (
+    DocumentChunkMetadataResponse,
+    DocumentChunkResponse,
     DocumentProcessRequest,
     DocumentProcessResponse,
     DocumentSectionResponse,
@@ -70,14 +76,45 @@ def process_document(
             detail=str(exception),
         ) from exception
 
-    sections = [
-        DocumentSectionResponse(
-            text=section.text,
-            page_number=section.page_number,
-            sheet_name=section.sheet_name,
-            extraction_method=section.extraction_method,
+    cleaned_sections: list[DocumentSectionResponse] = []
+    cleaned_text_parts: list[str] = []
+
+    for section in result.sections:
+        cleaned_text = TextCleaner.clean(
+            section.text
         )
-        for section in result.sections
+
+        if not cleaned_text:
+            continue
+
+        cleaned_text_parts.append(cleaned_text)
+
+        cleaned_sections.append(
+            DocumentSectionResponse(
+                text=cleaned_text,
+                page_number=section.page_number,
+                sheet_name=section.sheet_name,
+                extraction_method=section.extraction_method,
+            )
+        )
+
+    document_chunks = TextChunker().chunk_document(
+        result=result,
+        document_id=payload.document_id,
+        source=payload.file_path,
+    )
+
+    chunk_responses = [
+        DocumentChunkResponse(
+            text=chunk.text,
+            metadata=DocumentChunkMetadataResponse(
+                document_id=chunk.metadata.document_id,
+                page_number=chunk.metadata.page_number,
+                chunk_index=chunk.metadata.chunk_index,
+                source=chunk.metadata.source,
+            ),
+        )
+        for chunk in document_chunks
     ]
 
     return DocumentProcessResponse(
@@ -86,6 +123,8 @@ def process_document(
         message="Document processed successfully.",
         file_type=result.file_type,
         page_count=result.page_count,
-        text=result.full_text,
-        sections=sections,
+        text="\n\n".join(cleaned_text_parts),
+        sections=cleaned_sections,
+        chunk_count=len(chunk_responses),
+        chunks=chunk_responses,
     )

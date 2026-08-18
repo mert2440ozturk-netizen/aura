@@ -88,6 +88,8 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       DOCUMENT_STORAGE_PATH: /shared/documents
+      CHUNK_SIZE: ${CHUNK_SIZE:-1000}
+      CHUNK_OVERLAP: ${CHUNK_OVERLAP:-150}
     volumes:
       - document_storage:/shared/documents:ro
     ports:
