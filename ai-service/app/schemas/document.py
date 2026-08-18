@@ -16,6 +16,18 @@ class DocumentSectionResponse(BaseModel):
     extraction_method: Literal["text", "ocr"]
 
 
+class DocumentChunkMetadataResponse(BaseModel):
+    document_id: int
+    page_number: int | None = None
+    chunk_index: int
+    source: str
+
+
+class DocumentChunkResponse(BaseModel):
+    text: str
+    metadata: DocumentChunkMetadataResponse
+
+
 class DocumentProcessResponse(BaseModel):
     document_id: int
     status: Literal["processed"]
@@ -24,3 +36,5 @@ class DocumentProcessResponse(BaseModel):
     page_count: int | None = None
     text: str
     sections: list[DocumentSectionResponse]
+    chunk_count: int
+    chunks: list[DocumentChunkResponse]
