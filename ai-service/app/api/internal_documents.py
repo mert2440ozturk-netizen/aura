@@ -1,3 +1,7 @@
+from functools import lru_cache
+
+from psycopg import Error as DatabaseError
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -10,6 +14,16 @@ from app.core.storage import (
     InvalidDocumentPathError,
     resolve_document_path,
 )
+
+from app.repositories import (
+    DocumentChunkRepository,
+    DocumentNotFoundError,
+)
+from app.services.embeddings import (
+    EmbeddingServiceInterface,
+    SentenceTransformerEmbeddingService,
+)
+
 from app.parsers import (
     ParserFactory,
     UnsupportedDocumentTypeError,
@@ -21,6 +35,8 @@ from app.processors import (
 from app.schemas.document import (
     DocumentChunkMetadataResponse,
     DocumentChunkResponse,
+    DocumentEmbedRequest,
+    DocumentEmbedResponse,
     DocumentProcessRequest,
     DocumentProcessResponse,
     DocumentSectionResponse,
@@ -32,6 +48,14 @@ router = APIRouter(
     tags=["Internal Documents"],
     dependencies=[Depends(verify_internal_api_key)],
 )
+
+
+@lru_cache(maxsize=1)
+def get_embedding_service() -> EmbeddingServiceInterface:
+    return SentenceTransformerEmbeddingService()
+
+
+
 
 
 @router.post(
@@ -127,4 +151,62 @@ def process_document(
         sections=cleaned_sections,
         chunk_count=len(chunk_responses),
         chunks=chunk_responses,
+    )
+
+@router.post(
+    "/embed",
+    response_model=DocumentEmbedResponse,
+)
+def embed_document(
+    payload: DocumentEmbedRequest,
+    embedding_service: EmbeddingServiceInterface = Depends(
+        get_embedding_service
+    ),
+) -> DocumentEmbedResponse:
+    texts = [
+        chunk.text
+        for chunk in payload.chunks
+    ]
+
+    try:
+        embeddings = embedding_service.embed_texts(
+            texts
+        )
+
+        saved_chunk_count = (
+            DocumentChunkRepository()
+            .replace_document_chunks(
+                document_id=payload.document_id,
+                chunks=payload.chunks,
+                embeddings=embeddings,
+            )
+        )
+
+    except DocumentNotFoundError as exception:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exception),
+        ) from exception
+
+    except ValueError as exception:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exception),
+        ) from exception
+
+    except DatabaseError as exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database operation failed.",
+        ) from exception
+
+    return DocumentEmbedResponse(
+        document_id=payload.document_id,
+        status="embedded",
+        message=(
+            "Document chunks embedded and "
+            "saved successfully."
+        ),
+        chunk_count=saved_chunk_count,
+        embedding_dimension=len(embeddings[0]),
     )

@@ -5,3 +5,6 @@ python-docx
 openpyxl
 pytesseract
 Pillow
+sentence-transformers
+psycopg[binary]
+pgvector

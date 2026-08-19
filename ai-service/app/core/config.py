@@ -2,34 +2,16 @@ import os
 from pathlib import Path
 
 
-INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
+def _read_required_setting(name: str) -> str:
+    value = os.getenv(name)
 
-if not INTERNAL_API_KEY:
-    raise RuntimeError(
-        "INTERNAL_API_KEY environment variable is not configured."
-    )
+    if not value:
+        raise RuntimeError(
+            f"{name} environment variable is not configured."
+        )
 
+    return value
 
-_document_storage_path = os.getenv(
-    "DOCUMENT_STORAGE_PATH"
-)
-
-if not _document_storage_path:
-    raise RuntimeError(
-        "DOCUMENT_STORAGE_PATH environment variable "
-        "is not configured."
-    )
-
-
-DOCUMENT_STORAGE_ROOT = Path(
-    _document_storage_path
-).resolve()
-
-if not DOCUMENT_STORAGE_ROOT.is_dir():
-    raise RuntimeError(
-        "Configured document storage directory "
-        "does not exist."
-    )
 
 def _read_integer_setting(
     name: str,
@@ -43,6 +25,31 @@ def _read_integer_setting(
         raise RuntimeError(
             f"{name} must be an integer."
         ) from exception
+
+
+INTERNAL_API_KEY = _read_required_setting(
+    "INTERNAL_API_KEY"
+)
+
+DB_HOST = _read_required_setting("DB_HOST")
+DB_PORT = _read_integer_setting("DB_PORT", 5432)
+DB_DATABASE = _read_required_setting("DB_DATABASE")
+DB_USERNAME = _read_required_setting("DB_USERNAME")
+DB_PASSWORD = _read_required_setting("DB_PASSWORD")
+
+_document_storage_path = _read_required_setting(
+    "DOCUMENT_STORAGE_PATH"
+)
+
+DOCUMENT_STORAGE_ROOT = Path(
+    _document_storage_path
+).resolve()
+
+if not DOCUMENT_STORAGE_ROOT.is_dir():
+    raise RuntimeError(
+        "Configured document storage directory "
+        "does not exist."
+    )
 
 
 CHUNK_SIZE = _read_integer_setting(

@@ -15,7 +15,7 @@ class DocumentProcessingJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 180;
+    public int $timeout = 420;
 
     public bool $failOnTimeout = true;
 
@@ -33,7 +33,9 @@ class DocumentProcessingJob implements ShouldQueue
 
         try {
             $serviceUrl = config('services.python.url');
-            $apiKey = config('services.python.internal_api_key');
+            $apiKey = config(
+                'services.python.internal_api_key'
+            );
 
             if (! is_string($serviceUrl) || $serviceUrl === '') {
                 throw new RuntimeException(
@@ -47,11 +49,13 @@ class DocumentProcessingJob implements ShouldQueue
                 );
             }
 
-            $response = Http::acceptJson()
+            $client = Http::acceptJson()
                 ->withHeaders([
                     'X-Internal-API-Key' => $apiKey,
                 ])
-                ->connectTimeout(5)
+                ->connectTimeout(5);
+
+            $processResponse = $client
                 ->timeout(120)
                 ->post(
                     rtrim($serviceUrl, '/')
@@ -63,17 +67,75 @@ class DocumentProcessingJob implements ShouldQueue
                     ]
                 );
 
-            $response->throw();
+            $processResponse->throw();
 
-            if ($response->json('status') !== 'processed') {
+            if (
+                $processResponse->json('status')
+                !== 'processed'
+            ) {
                 throw new RuntimeException(
-                    'Python service returned an unexpected response.'
+                    'Python service returned an '
+                    . 'unexpected processing response.'
+                );
+            }
+
+            $chunks = $processResponse->json('chunks');
+
+            if (! is_array($chunks) || $chunks === []) {
+                throw new RuntimeException(
+                    'Python service did not return '
+                    . 'any document chunks.'
+                );
+            }
+
+            $embedResponse = $client
+                ->timeout(240)
+                ->post(
+                    rtrim($serviceUrl, '/')
+                    . '/internal/documents/embed',
+                    [
+                        'document_id' => $this->document->id,
+                        'chunks' => $chunks,
+                    ]
+                );
+
+            $embedResponse->throw();
+
+            if (
+                $embedResponse->json('status')
+                !== 'embedded'
+            ) {
+                throw new RuntimeException(
+                    'Python service returned an '
+                    . 'unexpected embedding response.'
+                );
+            }
+
+            if (
+                $embedResponse->json('chunk_count')
+                !== count($chunks)
+            ) {
+                throw new RuntimeException(
+                    'Saved chunk count does not match '
+                    . 'the processed chunk count.'
+                );
+            }
+
+            if (
+                $embedResponse->json(
+                    'embedding_dimension'
+                ) !== 384
+            ) {
+                throw new RuntimeException(
+                    'Unexpected embedding dimension.'
                 );
             }
 
             $this->document->update([
                 'status' => Document::STATUS_PROCESSED,
-                'page_count' => $response->json('page_count'),
+                'page_count' => $processResponse->json(
+                    'page_count'
+                ),
                 'processing_error' => null,
             ]);
         } catch (Throwable $exception) {
