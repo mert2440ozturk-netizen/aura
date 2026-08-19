@@ -90,8 +90,10 @@ services:
       DOCUMENT_STORAGE_PATH: /shared/documents
       CHUNK_SIZE: ${CHUNK_SIZE:-1000}
       CHUNK_OVERLAP: ${CHUNK_OVERLAP:-150}
+      HF_HOME: /models/huggingface
     volumes:
       - document_storage:/shared/documents:ro
+      - huggingface_cache:/models/huggingface
     ports:
       - "${PYTHON_PORT}:8000"
     depends_on:
@@ -115,3 +117,4 @@ volumes:
   postgres_data:
   redis_data:
   document_storage:
+  huggingface_cache:

@@ -38,3 +38,19 @@ class DocumentProcessResponse(BaseModel):
     sections: list[DocumentSectionResponse]
     chunk_count: int
     chunks: list[DocumentChunkResponse]
+
+
+class DocumentEmbedRequest(BaseModel):
+    document_id: int = Field(gt=0)
+
+    chunks: list[DocumentChunkResponse] = Field(
+        min_length=1
+    )
+
+
+class DocumentEmbedResponse(BaseModel):
+    document_id: int
+    status: Literal["embedded"]
+    message: str
+    chunk_count: int = Field(ge=1)
+    embedding_dimension: int = Field(gt=0)
