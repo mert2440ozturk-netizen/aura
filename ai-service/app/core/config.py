@@ -27,9 +27,46 @@ def _read_integer_setting(
         ) from exception
 
 
+def _read_float_setting(
+    name: str,
+    default: float,
+) -> float:
+    raw_value = os.getenv(name, str(default))
+
+    try:
+        return float(raw_value)
+    except ValueError as exception:
+        raise RuntimeError(
+            f"{name} must be a number."
+        ) from exception
+
 INTERNAL_API_KEY = _read_required_setting(
     "INTERNAL_API_KEY"
 )
+
+LLM_API_KEY = _read_required_setting(
+    "LLM_API_KEY"
+)
+
+LLM_MODEL = os.getenv(
+    "LLM_MODEL",
+    "openai/gpt-oss-120b",
+).strip()
+
+if not LLM_MODEL:
+    raise RuntimeError(
+        "LLM_MODEL cannot be empty."
+    )
+
+RAG_MIN_SIMILARITY = _read_float_setting(
+    "RAG_MIN_SIMILARITY",
+    0.40,
+)
+
+if not -1 <= RAG_MIN_SIMILARITY <= 1:
+    raise RuntimeError(
+        "RAG_MIN_SIMILARITY must be between -1 and 1."
+    )
 
 DB_HOST = _read_required_setting("DB_HOST")
 DB_PORT = _read_integer_setting("DB_PORT", 5432)
