@@ -52,10 +52,11 @@ class RagApiTest(unittest.TestCase):
             "app.api.internal_rag."
             "DocumentChunkRepository"
         ) as repository_class:
-            repository_class.return_value \
-                .search_similar_chunks.return_value = [
-                    search_result
-                ]
+            repository = repository_class.return_value
+
+            repository.search_similar_chunks.return_value = [
+                search_result
+            ]
 
             response = self.client.post(
                 "/internal/rag/answer",
@@ -63,6 +64,7 @@ class RagApiTest(unittest.TestCase):
                 json={
                     "question": "AURA nedir?",
                     "top_k": 3,
+                    "document_ids": [6],
                 },
             )
 
@@ -74,10 +76,12 @@ class RagApiTest(unittest.TestCase):
             response_data["status"],
             "answered",
         )
+
         self.assertEqual(
             len(response_data["sources"]),
             1,
         )
+
         self.assertEqual(
             response_data["sources"][0]["document_id"],
             6,
@@ -85,6 +89,16 @@ class RagApiTest(unittest.TestCase):
 
         self.llm_service \
             .answer_question.assert_called_once()
+
+        repository.search_similar_chunks \
+            .assert_called_once_with(
+                query_embedding=(
+                    self.embedding_service
+                    .embed_text.return_value
+                ),
+                top_k=3,
+                document_ids=[6],
+            )
 
     def test_unrelated_question_returns_not_found(
         self,
@@ -97,10 +111,11 @@ class RagApiTest(unittest.TestCase):
             "app.api.internal_rag."
             "DocumentChunkRepository"
         ) as repository_class:
-            repository_class.return_value \
-                .search_similar_chunks.return_value = [
-                    search_result
-                ]
+            repository = repository_class.return_value
+
+            repository.search_similar_chunks.return_value = [
+                search_result
+            ]
 
             response = self.client.post(
                 "/internal/rag/answer",
@@ -121,10 +136,12 @@ class RagApiTest(unittest.TestCase):
             response_data["status"],
             "not_found",
         )
+
         self.assertEqual(
             response_data["answer"],
             NOT_FOUND_ANSWER,
         )
+
         self.assertEqual(
             response_data["sources"],
             [],
@@ -150,10 +167,9 @@ class RagApiTest(unittest.TestCase):
     def test_llm_failure_returns_502(
         self,
     ) -> None:
-        self.llm_service \
-            .answer_question.side_effect = RuntimeError(
-                "LLM failed."
-            )
+        self.llm_service.answer_question.side_effect = (
+            RuntimeError("LLM failed.")
+        )
 
         search_result = self._create_search_result(
             similarity_score=0.80
@@ -163,10 +179,11 @@ class RagApiTest(unittest.TestCase):
             "app.api.internal_rag."
             "DocumentChunkRepository"
         ) as repository_class:
-            repository_class.return_value \
-                .search_similar_chunks.return_value = [
-                    search_result
-                ]
+            repository = repository_class.return_value
+
+            repository.search_similar_chunks.return_value = [
+                search_result
+            ]
 
             response = self.client.post(
                 "/internal/rag/answer",
@@ -178,6 +195,7 @@ class RagApiTest(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 502)
+
         self.assertEqual(
             response.json(),
             {"detail": "LLM operation failed."},
@@ -195,6 +213,21 @@ class RagApiTest(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 401)
+
+    def test_invalid_document_id_returns_422(
+        self,
+    ) -> None:
+        response = self.client.post(
+            "/internal/rag/answer",
+            headers=self.headers,
+            json={
+                "question": "AURA nedir?",
+                "top_k": 3,
+                "document_ids": [0],
+            },
+        )
+
+        self.assertEqual(response.status_code, 422)
 
     @staticmethod
     def _create_search_result(

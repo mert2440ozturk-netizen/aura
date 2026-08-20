@@ -12,8 +12,11 @@ class Document extends Model
     use HasFactory;
 
     public const STATUS_UPLOADED = 'uploaded';
+
     public const STATUS_PROCESSING = 'processing';
+
     public const STATUS_PROCESSED = 'processed';
+
     public const STATUS_FAILED = 'failed';
 
     protected $fillable = [
@@ -46,4 +49,8 @@ class Document extends Model
         return $this->hasMany(DocumentChunk::class);
     }
 
+    public function aiSources(): HasMany
+    {
+        return $this->hasMany(AiSource::class);
+    }
 }

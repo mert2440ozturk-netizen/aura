@@ -103,6 +103,7 @@ def search_similar_chunks(
             .search_similar_chunks(
                 query_embedding=query_embedding,
                 top_k=payload.top_k,
+                document_ids=payload.document_ids,
             )
         )
 
@@ -150,6 +151,7 @@ def answer_question(
             .search_similar_chunks(
                 query_embedding=query_embedding,
                 top_k=payload.top_k,
+                document_ids=payload.document_ids,
             )
         )
 

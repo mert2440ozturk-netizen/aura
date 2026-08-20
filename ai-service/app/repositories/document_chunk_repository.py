@@ -15,6 +15,7 @@ class DocumentChunkRepository:
         self,
         query_embedding: list[float],
         top_k: int,
+        document_ids: list[int] | None = None,
     ) -> list[RagSearchResult]:
         if not query_embedding:
             raise ValueError(
@@ -26,12 +27,42 @@ class DocumentChunkRepository:
                 "Top-k must be greater than zero."
             )
 
+        if document_ids is not None:
+            if not document_ids:
+                return []
+
+            if any(
+                document_id <= 0
+                for document_id in document_ids
+            ):
+                raise ValueError(
+                    "Document IDs must be positive."
+                )
+
+            document_ids = list(
+                dict.fromkeys(document_ids)
+            )
+
         query_vector = Vector(query_embedding)
+
+        document_filter = ""
+        query_parameters: list[object] = [
+            query_vector
+        ]
+
+        if document_ids is not None:
+            document_filter = (
+                "AND document_chunks.document_id "
+                "= ANY(%s)"
+            )
+            query_parameters.append(document_ids)
+
+        query_parameters.append(top_k)
 
         with database_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    """
+                    f"""
                     WITH query_vector AS (
                         SELECT %s::vector AS embedding
                     )
@@ -48,15 +79,13 @@ class DocumentChunkRepository:
                     FROM document_chunks
                     CROSS JOIN query_vector
                     WHERE document_chunks.embedding IS NOT NULL
+                    {document_filter}
                     ORDER BY
                         document_chunks.embedding
                         <=> query_vector.embedding
                     LIMIT %s
                     """,
-                    (
-                        query_vector,
-                        top_k,
-                    ),
+                    tuple(query_parameters),
                 )
 
                 rows = cursor.fetchall()

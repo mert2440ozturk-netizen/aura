@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PositiveInt
 
 
 class RagSearchRequest(BaseModel):
@@ -12,6 +12,11 @@ class RagSearchRequest(BaseModel):
         default=5,
         ge=1,
         le=20,
+    )
+
+    document_ids: list[PositiveInt] | None = Field(
+        default=None,
+        min_length=1,
     )
 
 
@@ -40,6 +45,11 @@ class RagAnswerRequest(BaseModel):
         default=5,
         ge=1,
         le=20,
+    )
+
+    document_ids: list[PositiveInt] | None = Field(
+        default=None,
+        min_length=1,
     )
 
 
