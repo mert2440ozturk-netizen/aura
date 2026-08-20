@@ -1,13 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepartmentController;
+use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\DocumentController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -44,5 +45,20 @@ Route::middleware('auth:sanctum')->group(function () {
      */
     Route::get('/documents', [DocumentController::class, 'index']);
     Route::post('/documents', [DocumentController::class, 'store']);
+
+    Route::get(
+        '/conversations',
+        [ConversationController::class, 'index']
+    );
+
+    Route::post(
+        '/conversations',
+        [ConversationController::class, 'store']
+    );
+
+    Route::post(
+        '/conversations/{conversation}/messages',
+        [ConversationController::class, 'storeMessage']
+    )->whereNumber('conversation');
 
 });
