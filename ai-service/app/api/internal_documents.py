@@ -1,4 +1,7 @@
-from functools import lru_cache
+from app.services.embeddings import (
+    EmbeddingServiceInterface,
+    get_embedding_service,
+)
 
 from psycopg import Error as DatabaseError
 
@@ -48,11 +51,6 @@ router = APIRouter(
     tags=["Internal Documents"],
     dependencies=[Depends(verify_internal_api_key)],
 )
-
-
-@lru_cache(maxsize=1)
-def get_embedding_service() -> EmbeddingServiceInterface:
-    return SentenceTransformerEmbeddingService()
 
 
 

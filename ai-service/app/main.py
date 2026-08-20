@@ -1,13 +1,18 @@
 from fastapi import FastAPI
 
-from app.api.internal_documents import router as internal_documents_router
+from app.api.internal_documents import (
+    router as internal_documents_router,
+)
+from app.api.internal_rag import router as internal_rag_router
+
 
 app = FastAPI(
     title="AURA AI service",
     version="1.0.0",
 )
 
-app.include_router(internal_documents_router) # endpoint dosyasını ana FastAPI uygulamasına bağlar
+app.include_router(internal_documents_router)
+app.include_router(internal_rag_router)
 
 
 @app.get("/health")
