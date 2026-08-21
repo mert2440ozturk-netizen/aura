@@ -60,7 +60,7 @@ if not LLM_MODEL:
 
 RAG_MIN_SIMILARITY = _read_float_setting(
     "RAG_MIN_SIMILARITY",
-    0.40,
+    0.25,
 )
 
 if not -1 <= RAG_MIN_SIMILARITY <= 1:
