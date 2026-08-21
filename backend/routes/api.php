@@ -10,41 +10,71 @@ use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post(
+    '/register',
+    [AuthController::class, 'register']
+);
+
+Route::post(
+    '/login',
+    [AuthController::class, 'login']
+);
 
 Route::middleware('auth:sanctum')->group(function () {
-
     Route::get('/user', function (Request $request) {
-        return $request->user()->load('role', 'department');
+        return $request
+            ->user()
+            ->load('role', 'department');
     });
 
     Route::get('/admin/test', function () {
         return response()->json([
-            'message' => 'Admin alanına erişim başarılı.',
+            'message' => (
+            'Admin alanına erişim başarılı.'
+            ),
         ]);
     })->middleware('role:admin');
 
-    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post(
+        '/logout',
+        [AuthController::class, 'logout']
+    );
 
     // Bu rotalar auth:sanctum grubunun içinde kalmalıdır.
-    Route::apiResource('users', UserController::class);
+    Route::apiResource(
+        'users',
+        UserController::class
+    );
+
     Route::apiResource(
         'departments',
         DepartmentController::class
     );
-    Route::apiResource('roles', RoleController::class);
+
+    Route::apiResource(
+        'roles',
+        RoleController::class
+    );
 
     Route::get(
         '/dashboard/summary',
         [DashboardController::class, 'summary']
     );
 
-    /*
-     * Yalnızca giriş yapmış kullanıcı dosya yükleyebilir.
-     */
-    Route::get('/documents', [DocumentController::class, 'index']);
-    Route::post('/documents', [DocumentController::class, 'store']);
+    Route::get(
+        '/documents',
+        [DocumentController::class, 'index']
+    );
+
+    Route::get(
+        '/documents/{document}',
+        [DocumentController::class, 'show']
+    )->whereNumber('document');
+
+    Route::post(
+        '/documents',
+        [DocumentController::class, 'store']
+    );
 
     Route::get(
         '/conversations',
@@ -60,5 +90,4 @@ Route::middleware('auth:sanctum')->group(function () {
         '/conversations/{conversation}/messages',
         [ConversationController::class, 'storeMessage']
     )->whereNumber('conversation');
-
 });

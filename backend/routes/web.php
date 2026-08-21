@@ -16,3 +16,15 @@ Route::view(
     '/admin/documents',
     'admin.documents.index'
 )->name('admin.documents.index');
+
+Route::view(
+    '/admin/documents/{document}',
+    'admin.documents.show'
+)
+    ->whereNumber('document')
+    ->name('admin.documents.show');
+
+Route::view(
+    '/admin/chat',
+    'admin.chat.index'
+)->name('admin.chat.index');

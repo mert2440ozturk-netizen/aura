@@ -87,12 +87,13 @@
         </a>
 
         <a
-            href="#"
+            href="{{ route('admin.chat.index') }}"
             class="flex min-h-12 items-center
                    gap-3 rounded-xl border-l-4
-                   border-transparent px-3
-                   text-slate-300 transition
-                   hover:bg-white/5 hover:text-white"
+                   px-3 transition
+                   {{ request()->routeIs('admin.chat.*')
+                        ? 'border-blue-400 bg-white/10 text-white'
+                        : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white' }}"
         >
             <span
                 class="grid size-8 place-items-center
@@ -109,9 +110,10 @@
             href="{{ route('admin.documents.index') }}"
             class="flex min-h-12 items-center
                    gap-3 rounded-xl border-l-4
-                   border-transparent px-3
-                   text-slate-300 transition
-                   hover:bg-white/5 hover:text-white"
+                   px-3 transition
+                   {{ request()->routeIs('admin.documents.*')
+                        ? 'border-blue-400 bg-white/10 text-white'
+                        : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white' }}"
         >
             <span
                 class="grid size-8 place-items-center
