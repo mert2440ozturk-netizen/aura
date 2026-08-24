@@ -16,4 +16,10 @@ class Department extends Model
         // Bir departmanda birden fazla kullanıcı bulunabileceği için burada da hasMany kullandık.
         return $this->hasMany(User::class);
     }
+
+    public function websites(): HasMany
+    {
+        return $this->hasMany(Website::class);
+    }
+
 }

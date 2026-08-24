@@ -9,3 +9,4 @@ sentence-transformers
 psycopg[binary]
 pgvector
 groq
+httpx

@@ -4,6 +4,9 @@ from app.api.internal_documents import (
     router as internal_documents_router,
 )
 from app.api.internal_rag import router as internal_rag_router
+from app.api.internal_websites import (
+    router as internal_websites_router,
+)
 
 
 app = FastAPI(
@@ -13,6 +16,7 @@ app = FastAPI(
 
 app.include_router(internal_documents_router)
 app.include_router(internal_rag_router)
+app.include_router(internal_websites_router)
 
 
 @app.get("/health")

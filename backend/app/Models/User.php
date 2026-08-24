@@ -55,4 +55,15 @@ class User extends Authenticatable
     {
         return $this->hasMany(Conversation::class);
     }
+
+    public function websites(): HasMany
+    {
+        return $this->hasMany(Website::class);
+    }
+
+    public function websiteScans(): HasMany
+    {
+        return $this->hasMany(WebsiteScan::class);
+    }
+
 }
