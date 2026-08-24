@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\WebsiteController;
+use App\Http\Controllers\Api\WebsiteScanController;
 
 Route::post(
     '/register',
@@ -90,4 +92,20 @@ Route::middleware('auth:sanctum')->group(function () {
         '/conversations/{conversation}/messages',
         [ConversationController::class, 'storeMessage']
     )->whereNumber('conversation');
+
+    Route::post(
+        '/websites',
+        [WebsiteController::class, 'store']
+    );
+
+    Route::post(
+        '/websites/{website}/scan',
+        [WebsiteScanController::class, 'store']
+    )->whereNumber('website');
+
+    Route::get(
+        '/websites/{website}/scans',
+        [WebsiteScanController::class, 'index']
+    )->whereNumber('website');
+
 });
