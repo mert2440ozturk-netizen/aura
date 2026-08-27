@@ -25,6 +25,11 @@ Route::view(
     ->name('admin.documents.show');
 
 Route::view(
+    '/admin/websites',
+    'admin.websites.index'
+)->name('admin.websites.index');
+
+Route::view(
     '/admin/chat',
     'admin.chat.index'
 )->name('admin.chat.index');

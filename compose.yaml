@@ -115,6 +115,44 @@ services:
       timeout: 5s
       retries: 5
 
+  queue-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aura-queue-worker
+    restart: unless-stopped
+    command:
+      - php
+      - artisan
+      - queue:work
+      - redis
+      - --sleep=1
+      - --tries=1
+      - --timeout=420
+      - --verbose
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PYTHON_SERVICE_URL: http://python:8000
+      PYTHON_INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+    volumes:
+      - document_storage:/var/www/html/storage/app/private
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      python:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
