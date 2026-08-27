@@ -93,6 +93,11 @@ Route::middleware('auth:sanctum')->group(function () {
         [ConversationController::class, 'storeMessage']
     )->whereNumber('conversation');
 
+    Route::get(
+        '/websites',
+        [WebsiteController::class, 'index']
+    );
+
     Route::post(
         '/websites',
         [WebsiteController::class, 'store']

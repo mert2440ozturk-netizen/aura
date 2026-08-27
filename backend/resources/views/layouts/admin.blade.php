@@ -127,20 +127,21 @@
         </a>
 
         <a
-            href="#"
+            href="{{ route('admin.websites.index') }}"
             class="flex min-h-12 items-center
-                   gap-3 rounded-xl border-l-4
-                   border-transparent px-3
-                   text-slate-300 transition
-                   hover:bg-white/5 hover:text-white"
+           gap-3 rounded-xl border-l-4
+           px-3 transition
+           {{ request()->routeIs('admin.websites.*')
+                ? 'border-blue-400 bg-white/10 text-white'
+                : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white' }}"
         >
-            <span
-                class="grid size-8 place-items-center
-                       rounded-lg bg-white/10
-                       text-[10px] font-bold"
-            >
-                WB
-            </span>
+    <span
+        class="grid size-8 place-items-center
+               rounded-lg bg-white/10
+               text-[10px] font-bold"
+    >
+        WB
+    </span>
 
             <span>Websites</span>
         </a>
