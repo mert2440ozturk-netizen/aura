@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -6,9 +8,21 @@ from fastapi import (
 )
 
 from app.core.security import verify_internal_api_key
+from app.schemas.analysis import (
+    AnalysisFinding,
+    AnalysisSummary,
+)
+from app.schemas.seo import (
+    WebsiteSeoRequest,
+    WebsiteSeoResponse,
+)
 from app.schemas.website import (
     WebsiteCrawlRequest,
     WebsiteCrawlResponse,
+)
+from app.services.analyzers import (
+    SeoAnalyzer,
+    SeoPageDocument,
 )
 from app.services.crawler import (
     RedirectLimitExceededError,
@@ -75,4 +89,42 @@ async def crawl_website(
         status="crawled",
         page_count=len(pages),
         pages=pages,
+    )
+
+
+@router.post(
+    "/seo",
+    response_model=WebsiteSeoResponse,
+)
+def analyze_website_seo(
+    payload: WebsiteSeoRequest,
+) -> WebsiteSeoResponse:
+    report = SeoAnalyzer().analyze(
+        base_url=str(payload.base_url),
+        pages=[
+            SeoPageDocument(
+                url=str(page.url),
+                html=page.html,
+            )
+            for page in payload.pages
+        ],
+        sitemap_urls=[
+            str(sitemap_url)
+            for sitemap_url in payload.sitemap_urls
+        ],
+    )
+
+    return WebsiteSeoResponse(
+        website_id=payload.website_id,
+        scan_id=payload.scan_id,
+        status="analyzed",
+        analyzer="seo",
+        page_count=len(payload.pages),
+        summary=AnalysisSummary(
+            **asdict(report.summary)
+        ),
+        findings=[
+            AnalysisFinding(**asdict(finding))
+            for finding in report.findings
+        ],
     )
