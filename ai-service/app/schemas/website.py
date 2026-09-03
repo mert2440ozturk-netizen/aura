@@ -97,3 +97,160 @@ class WebsiteSeoResponse(BaseModel):
     open_graph_tags: list[str]
     sitemap_exists: bool | None = None
     issues: list[SeoIssueResponse]
+
+
+class SecurityCookieInput(BaseModel):
+    name: str = Field(
+        min_length=1,
+        max_length=255,
+    )
+
+    secure: bool = False
+    http_only: bool = False
+
+    same_site: Literal[
+        "strict",
+        "lax",
+        "none",
+    ] | None = None
+
+
+class WebsiteSecurityRequest(BaseModel):
+    website_id: int = Field(gt=0)
+    scan_id: int = Field(gt=0)
+    url: AnyHttpUrl
+
+    ssl_valid: bool | None = None
+
+    headers: dict[str, str] = Field(
+        default_factory=dict,
+    )
+
+    cookies: list[
+        SecurityCookieInput
+    ] = Field(
+        default_factory=list,
+        max_length=100,
+    )
+
+
+class SecurityIssueResponse(BaseModel):
+    code: str
+
+    severity: Literal[
+        "low",
+        "medium",
+        "high",
+    ]
+
+    message: str
+
+
+class WebsiteSecurityResponse(BaseModel):
+    website_id: int
+    scan_id: int
+    url: str
+    status: Literal["analyzed"]
+
+    score: int = Field(
+        ge=0,
+        le=100,
+    )
+
+    uses_https: bool
+    ssl_valid: bool | None = None
+
+    security_headers: dict[str, bool]
+
+    cookie_count: int = Field(ge=0)
+
+    issues: list[
+        SecurityIssueResponse
+    ]
+
+class PerformanceImageInput(BaseModel):
+    url: AnyHttpUrl
+
+    size_bytes: int = Field(
+        ge=0,
+    )
+
+
+class WebsitePerformanceRequest(BaseModel):
+    website_id: int = Field(gt=0)
+    scan_id: int = Field(gt=0)
+    url: AnyHttpUrl
+
+    page_size_bytes: int = Field(
+        ge=0,
+    )
+
+    request_count: int = Field(
+        ge=0,
+    )
+
+    response_time_ms: float = Field(
+        ge=0,
+    )
+
+    images: list[
+        PerformanceImageInput
+    ] = Field(
+        default_factory=list,
+        max_length=500,
+    )
+
+
+class PerformanceIssueResponse(BaseModel):
+    code: str
+
+    severity: Literal[
+        "low",
+        "medium",
+        "high",
+    ]
+
+    message: str
+
+
+class PerformanceImageResponse(BaseModel):
+    url: str
+
+    size_bytes: int = Field(
+        ge=0,
+    )
+
+
+class WebsitePerformanceResponse(BaseModel):
+    website_id: int
+    scan_id: int
+    url: str
+    status: Literal["analyzed"]
+
+    score: int = Field(
+        ge=0,
+        le=100,
+    )
+
+    page_size_bytes: int = Field(
+        ge=0,
+    )
+
+    request_count: int = Field(
+        ge=0,
+    )
+
+    response_time_ms: float = Field(
+        ge=0,
+    )
+
+    image_count: int = Field(ge=0)
+    large_image_count: int = Field(ge=0)
+
+    large_images: list[
+        PerformanceImageResponse
+    ]
+
+    issues: list[
+        PerformanceIssueResponse
+    ]
