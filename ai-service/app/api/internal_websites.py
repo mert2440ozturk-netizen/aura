@@ -9,10 +9,18 @@ from app.core.security import verify_internal_api_key
 from app.schemas.website import (
     WebsiteCrawlRequest,
     WebsiteCrawlResponse,
+    WebsitePerformanceRequest,
+    WebsitePerformanceResponse,
+    WebsiteSecurityRequest,
+    WebsiteSecurityResponse,
     WebsiteSeoRequest,
     WebsiteSeoResponse,
 )
-from app.services.analyzers import SeoAnalyzer
+from app.services.analyzers import (
+    PerformanceAnalyzer,
+    SecurityAnalyzer,
+    SeoAnalyzer,
+)
 from app.services.crawler import (
     RedirectLimitExceededError,
     RobotsTxtDeniedError,
@@ -95,6 +103,62 @@ async def analyze_website_seo(
     )
 
     return WebsiteSeoResponse(
+        website_id=payload.website_id,
+        scan_id=payload.scan_id,
+        url=str(payload.url),
+        status="analyzed",
+        **result,
+    )
+
+@router.post(
+    "/security",
+    response_model=WebsiteSecurityResponse,
+)
+async def analyze_website_security(
+    payload: WebsiteSecurityRequest,
+) -> WebsiteSecurityResponse:
+    analyzer = SecurityAnalyzer()
+
+    result = analyzer.analyze(
+        url=str(payload.url),
+        headers=payload.headers,
+        cookies=[
+            cookie.model_dump()
+            for cookie in payload.cookies
+        ],
+        ssl_valid=payload.ssl_valid,
+    )
+
+    return WebsiteSecurityResponse(
+        website_id=payload.website_id,
+        scan_id=payload.scan_id,
+        url=str(payload.url),
+        status="analyzed",
+        **result,
+    )
+
+@router.post(
+    "/performance",
+    response_model=WebsitePerformanceResponse,
+)
+async def analyze_website_performance(
+    payload: WebsitePerformanceRequest,
+) -> WebsitePerformanceResponse:
+    analyzer = PerformanceAnalyzer()
+
+    result = analyzer.analyze(
+        page_size_bytes=payload.page_size_bytes,
+        request_count=payload.request_count,
+        response_time_ms=(
+            payload.response_time_ms
+        ),
+        images=[
+            image.model_dump()
+            for image in payload.images
+        ],
+    )
+
+    return WebsitePerformanceResponse(
         website_id=payload.website_id,
         scan_id=payload.scan_id,
         url=str(payload.url),
