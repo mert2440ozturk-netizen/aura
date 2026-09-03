@@ -9,7 +9,10 @@ from app.core.security import verify_internal_api_key
 from app.schemas.website import (
     WebsiteCrawlRequest,
     WebsiteCrawlResponse,
+    WebsiteSeoRequest,
+    WebsiteSeoResponse,
 )
+from app.services.analyzers import SeoAnalyzer
 from app.services.crawler import (
     RedirectLimitExceededError,
     RobotsTxtDeniedError,
@@ -75,4 +78,26 @@ async def crawl_website(
         status="crawled",
         page_count=len(pages),
         pages=pages,
+    )
+
+@router.post(
+    "/seo",
+    response_model=WebsiteSeoResponse,
+)
+async def analyze_website_seo(
+    payload: WebsiteSeoRequest,
+) -> WebsiteSeoResponse:
+    analyzer = SeoAnalyzer()
+
+    result = analyzer.analyze(
+        payload.html,
+        sitemap_exists=payload.sitemap_exists,
+    )
+
+    return WebsiteSeoResponse(
+        website_id=payload.website_id,
+        scan_id=payload.scan_id,
+        url=str(payload.url),
+        status="analyzed",
+        **result,
     )
