@@ -6,10 +6,13 @@ from fastapi.testclient import TestClient
 from app.api.internal_rag import NOT_FOUND_ANSWER
 from app.core.config import INTERNAL_API_KEY
 from app.main import app
-from app.schemas.rag import RagSearchResult
+from app.schemas.rag import (
+    RagAnswerRequest,
+    RagSearchResult,
+)
 from app.services.embeddings import get_embedding_service
 from app.services.llm import get_llm_service
-
+from pydantic import ValidationError
 
 class RagApiTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -40,6 +43,27 @@ class RagApiTest(unittest.TestCase):
     def tearDown(self) -> None:
         app.dependency_overrides.clear()
         self.client.close()
+
+    def test_answer_request_accepts_cross_analysis_prompt(
+        self,
+    ) -> None:
+        question = "Çapraz analiz verisi. " * 150
+
+        request = RagAnswerRequest(
+            question=question,
+            document_ids=[9],
+        )
+
+        self.assertGreater(
+            len(request.question),
+            1000,
+        )
+
+        with self.assertRaises(ValidationError):
+            RagAnswerRequest(
+                question="a" * 8001,
+                document_ids=[9],
+            )
 
     def test_answer_returns_answer_and_sources(
         self,

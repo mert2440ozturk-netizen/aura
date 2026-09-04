@@ -49,6 +49,7 @@ class DocumentController extends Controller
                 return [
                     'id' => $document->id,
                     'title' => $document->title,
+                    'category' => $document->category,
                     'file_name' => $document->file_name,
                     'file_type' => $document->file_type,
                     'file_size' => $document->file_size,
@@ -98,6 +99,7 @@ class DocumentController extends Controller
             'document' => [
                 'id' => $document->id,
                 'title' => $document->title,
+                'category' => $document->category,
                 'file_name' => $document->file_name,
                 'file_type' => $document->file_type,
                 'file_size' => $document->file_size,
@@ -151,6 +153,13 @@ class DocumentController extends Controller
                 PATHINFO_FILENAME
             );
 
+        $category = $request->filled('category')
+            ? $request
+                ->string('category')
+                ->trim()
+                ->toString()
+            : Document::CATEGORY_GENERAL;
+
         $path = null;
 
         try {
@@ -170,6 +179,7 @@ class DocumentController extends Controller
                 ->documents()
                 ->create([
                     'title' => $title,
+                    'category' => $category,
                     'file_name' => $originalName,
                     'file_path' => $path,
                     'file_type' => $file->getMimeType(),

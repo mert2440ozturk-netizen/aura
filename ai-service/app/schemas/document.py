@@ -32,7 +32,7 @@ class DocumentProcessResponse(BaseModel):
     document_id: int
     status: Literal["processed"]
     message: str
-    file_type: Literal["pdf", "docx", "xlsx"]
+    file_type: Literal["pdf", "docx", "xlsx", "txt"]
     page_count: int | None = None
     text: str
     sections: list[DocumentSectionResponse]
