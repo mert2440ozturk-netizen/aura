@@ -7,6 +7,8 @@ from fastapi import (
 
 from app.core.security import verify_internal_api_key
 from app.schemas.website import (
+    WebsiteAccessibilityRequest,
+    WebsiteAccessibilityResponse,
     WebsiteCrawlRequest,
     WebsiteCrawlResponse,
     WebsitePerformanceRequest,
@@ -17,6 +19,7 @@ from app.schemas.website import (
     WebsiteSeoResponse,
 )
 from app.services.analyzers import (
+    AccessibilityAnalyzer,
     PerformanceAnalyzer,
     SecurityAnalyzer,
     SeoAnalyzer,
@@ -159,6 +162,32 @@ async def analyze_website_performance(
     )
 
     return WebsitePerformanceResponse(
+        website_id=payload.website_id,
+        scan_id=payload.scan_id,
+        url=str(payload.url),
+        status="analyzed",
+        **result,
+    )
+
+@router.post(
+    "/accessibility",
+    response_model=WebsiteAccessibilityResponse,
+)
+async def analyze_website_accessibility(
+    payload: WebsiteAccessibilityRequest,
+) -> WebsiteAccessibilityResponse:
+    analyzer = AccessibilityAnalyzer()
+
+    result = analyzer.analyze(
+        html=payload.html,
+        contrast_samples=[
+            sample.model_dump()
+            for sample
+            in payload.contrast_samples
+        ],
+    )
+
+    return WebsiteAccessibilityResponse(
         website_id=payload.website_id,
         scan_id=payload.scan_id,
         url=str(payload.url),
