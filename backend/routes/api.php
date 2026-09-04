@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\CrossAnalysisController;
 use App\Http\Controllers\Api\WebsiteController;
 use App\Http\Controllers\Api\WebsiteScanController;
 use App\Http\Controllers\Api\AuditController;
@@ -112,6 +113,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get(
         '/websites/{website}/scans',
         [WebsiteScanController::class, 'index']
+    )->whereNumber('website');
+
+    Route::post(
+        '/websites/{website}/cross-analysis',
+        [CrossAnalysisController::class, 'store']
     )->whereNumber('website');
 
     Route::get(

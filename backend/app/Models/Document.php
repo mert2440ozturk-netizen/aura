@@ -22,6 +22,7 @@ class Document extends Model
     protected $fillable = [
         'user_id',
         'title',
+        'category',
         'file_name',
         'file_path',
         'file_type',
@@ -53,4 +54,14 @@ class Document extends Model
     {
         return $this->hasMany(AiSource::class);
     }
+
+    public const CATEGORY_GENERAL = 'general';
+
+    public const CATEGORY_WEB_STANDARDS = 'web_standards';
+
+    public const CATEGORIES = [
+        self::CATEGORY_GENERAL,
+        self::CATEGORY_WEB_STANDARDS,
+    ];
+
 }

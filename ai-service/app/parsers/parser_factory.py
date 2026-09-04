@@ -2,6 +2,7 @@ from app.parsers.base import BaseParser
 from app.parsers.docx_parser import DocxParser
 from app.parsers.pdf_parser import PdfParser
 from app.parsers.xlsx_parser import XlsxParser
+from app.parsers.text_parser import TextParser
 
 
 class UnsupportedDocumentTypeError(ValueError):
@@ -11,6 +12,7 @@ class UnsupportedDocumentTypeError(ValueError):
 class ParserFactory:
     _PARSER_CLASSES: dict[str, type[BaseParser]] = {
         "application/pdf": PdfParser,
+        "text/plain": TextParser,
         (
             "application/vnd.openxmlformats-officedocument."
             "wordprocessingml.document"

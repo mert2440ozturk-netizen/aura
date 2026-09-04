@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Document;
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreDocumentRequest extends FormRequest
@@ -20,13 +22,19 @@ class StoreDocumentRequest extends FormRequest
                 'max:255',
             ],
 
+            'category' => [
+                'nullable',
+                'string',
+                Rule::in(Document::CATEGORIES),
+            ],
+
             'file' => [
-                'bail', // aynı alanın ilk doğrulama hatasından sonra diğer kuralları çalıştırmayı durdurur. Böylece 11 MB dosya için yalnızca boyut mesajı gösterilir.
+                'bail',
                 'required',
                 'file',
-                'max:10240', // 10 MB sınırı koyar
-                'extensions:pdf,doc,docx,txt', // Dosya adının sonundaki gerçek uzantıyı kontrol eder.
-                //Sadece dosya adını değiştirerek .exe dosyasını .pdf gibi gösterme girişimlerini engeller.
+                'max:10240',
+                'extensions:pdf,doc,docx,txt',
+
                 'mimes:pdf,doc,docx,txt',
                 'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain',
             ],
@@ -45,6 +53,14 @@ class StoreDocumentRequest extends FormRequest
             'file.extensions' => 'Yalnızca PDF, DOC, DOCX ve TXT uzantılı dosyalar yüklenebilir.',
             'file.mimes' => 'Dosyanın içeriği desteklenen bir dosya türüyle eşleşmiyor.',
             'file.mimetypes' => 'Dosyanın MIME türüne izin verilmiyor.',
+
+            'category.string' => (
+            'Doküman kategorisi metin olmalıdır.'
+            ),
+            'category.in' => (
+            'Geçersiz bir doküman kategorisi seçildi.'
+            ),
+
         ];
     }
 }

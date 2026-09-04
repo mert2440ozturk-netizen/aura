@@ -181,6 +181,38 @@
                             >
                         </div>
 
+                        <div>
+                            <label
+                                for="document-category"
+                                class="mb-1.5 block text-sm font-semibold
+                                text-slate-700"
+                            >
+                                Doküman kategorisi
+                            </label>
+
+                            <select
+                                id="document-category"
+                                name="category"
+                                class="w-full rounded-xl border border-slate-300
+                                bg-white px-4 py-3 text-sm outline-none
+                                transition focus:border-blue-500
+                                focus:ring-4 focus:ring-blue-100"
+                            >
+                                <option value="general">
+                                    Genel
+                                </option>
+
+                                <option value="web_standards">
+                                    Web Standartları
+                                </option>
+                            </select>
+
+                            <p class="mt-1.5 text-xs text-slate-500">
+                                Çapraz analizde kullanılacak dokümanlar için
+                                Web Standartları kategorisini seçin.
+                            </p>
+                        </div>
+
                         <div
                             id="drop-zone"
                             role="button"
@@ -396,6 +428,9 @@
                                 Doküman
                             </th>
                             <th class="px-6 py-4 font-bold">
+                                Kategori
+                            </th>
+                            <th class="px-6 py-4 font-bold">
                                 Tür
                             </th>
                             <th class="px-6 py-4 font-bold">
@@ -458,6 +493,9 @@
 
             const documentTitle =
                 document.getElementById('document-title');
+
+            const documentCategory =
+                document.getElementById('document-category');
 
             const dropZone =
                 document.getElementById('drop-zone');
@@ -779,6 +817,11 @@
                     formData.append('title', title);
                 }
 
+                formData.append(
+                    'category',
+                    documentCategory.value
+                );
+
                 formData.append('file', selectedFile);
 
                 const request = new XMLHttpRequest();
@@ -833,6 +876,7 @@
 
                         clearSelectedFile();
                         documentTitle.value = '';
+                        documentCategory.value = 'general';
 
                         await loadDocuments(true);
                     } else if (request.status === 401) {
@@ -945,6 +989,17 @@
                 documentList.forEach((documentItem) => {
                     const status = statusDetails(documentItem.status);
 
+                    const isWebStandards =
+                        documentItem.category === 'web_standards';
+
+                    const categoryLabel = isWebStandards
+                        ? 'Web Standartları'
+                        : 'Genel';
+
+                    const categoryClasses = isWebStandards
+                        ? 'bg-purple-100 text-purple-700'
+                        : 'bg-slate-100 text-slate-600';
+
                     const row = window.document.createElement('tr');
 
                     row.className =
@@ -959,6 +1014,15 @@
                 <p class="mt-1 text-xs text-slate-500">
                     ${escapeHtml(documentItem.title)}
                 </p>
+            </td>
+
+            <td class="px-6 py-4">
+                <span
+                    class="inline-flex rounded-full px-3 py-1
+                    text-xs font-bold ${categoryClasses}"
+            >
+                    ${categoryLabel}
+                </span>
             </td>
 
             <td class="px-6 py-4 text-slate-600">
