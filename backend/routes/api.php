@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\WebsiteController;
 use App\Http\Controllers\Api\WebsiteScanController;
+use App\Http\Controllers\Api\AuditController;
 
 Route::post(
     '/register',
@@ -111,6 +112,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get(
         '/websites/{website}/scans',
         [WebsiteScanController::class, 'index']
+    )->whereNumber('website');
+
+    Route::get(
+        '/scans/{scan}',
+        [AuditController::class, 'show']
+    )->whereNumber('scan');
+
+    Route::get(
+        '/websites/{website}/audit-history',
+        [AuditController::class, 'history']
     )->whereNumber('website');
 
 });

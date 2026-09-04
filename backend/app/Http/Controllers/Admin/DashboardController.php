@@ -3,19 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\DashboardSummaryService;
 use Illuminate\Contracts\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
-    {
-        $summary = [
-            'documents' => 128,
-            'ai_questions' => 64,
-            'websites' => 12,
-            'audits' => 37,
-        ];
+    public function index(
+        DashboardSummaryService $summaryService
+    ): View {
+        $summary = $summaryService->get();
 
-        return view('admin.dashboard', compact('summary'));
+        return view(
+            'admin.dashboard',
+            compact('summary')
+        );
     }
 }

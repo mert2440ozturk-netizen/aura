@@ -3,20 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\DashboardSummaryService;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController extends Controller
 {
-    /**
-     * Dashboard kartları için özet verileri döndürür.
-     */
-    public function summary(): JsonResponse
-    {
-        return response()->json([
-            'documents' => 128,
-            'ai_questions' => 64,
-            'websites' => 12,
-            'audits' => 37,
-        ]);
+    public function summary(
+        DashboardSummaryService $summaryService
+    ): JsonResponse {
+        return response()->json(
+            $summaryService->get()
+        );
     }
 }
