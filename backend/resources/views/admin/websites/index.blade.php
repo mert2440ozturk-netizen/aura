@@ -558,6 +558,174 @@
                                text-sm font-medium text-amber-800"
                     ></p>
                 </div>
+
+                <div
+                    id="audit-insights-panel"
+                    class="mt-8 hidden border-t border-slate-100 pt-6"
+                >
+                    <div
+                        class="flex flex-col justify-between gap-3
+               md:flex-row md:items-end"
+                    >
+                        <div>
+                            <p
+                                class="text-xs font-bold uppercase
+                       tracking-wider text-blue-600"
+                            >
+                                Audit History
+                            </p>
+
+                            <h4 class="mt-1 text-lg font-bold text-slate-900">
+                                Skor Geçmişi ve Teknik Bulgular
+                            </h4>
+                        </div>
+
+                        <p
+                            id="audit-history-status"
+                            class="text-xs text-slate-500"
+                        >
+                            Audit kayıtları yükleniyor...
+                        </p>
+                    </div>
+
+                    <div class="mt-5 grid gap-5 xl:grid-cols-2">
+                        <div
+                            class="rounded-2xl border border-slate-200
+                   bg-slate-50 p-5"
+                        >
+                            <h5 class="text-sm font-bold text-slate-800">
+                                Zaman İçindeki Skor Değişimi
+                            </h5>
+
+                            <div class="mt-4 h-72">
+                                <canvas id="audit-history-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div
+                            class="rounded-2xl border border-slate-200
+                   bg-slate-50 p-5"
+                        >
+                            <h5 class="text-sm font-bold text-slate-800">
+                                AI Genel Değerlendirmesi
+                            </h5>
+
+                            <p
+                                id="audit-ai-assessment"
+                                class="mt-4 text-sm leading-6 text-slate-600"
+                            >
+                                Henüz bir AI değerlendirmesi bulunmuyor.
+                            </p>
+
+                            <div class="mt-5">
+                                <h6
+                                    class="text-xs font-bold uppercase
+                           tracking-wider text-slate-500"
+                                >
+                                    Öncelikli Öneriler
+                                </h6>
+
+                                <ul
+                                    id="audit-recommendations"
+                                    class="mt-3 grid gap-2"
+                                ></ul>
+                            </div>
+                            <div
+                                class="mt-5 border-t border-slate-200 pt-5"
+                            >
+                                <h6
+                                    class="text-xs font-bold uppercase
+               tracking-wider text-slate-500"
+                                >
+                                    Teknik Ölçümler
+                                </h6>
+
+                                <div
+                                    id="audit-metrics"
+                                    class="mt-3 grid gap-2 sm:grid-cols-2"
+                                ></div>
+
+                                <p
+                                    id="audit-metrics-empty"
+                                    class="mt-3 hidden text-sm text-slate-500"
+                                >
+                                    Bu audit için ölçüm bulunamadı.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="mt-5 rounded-2xl border border-slate-200
+               bg-white p-5"
+                    >
+                        <div
+                            class="flex flex-col justify-between gap-4
+                   lg:flex-row lg:items-end"
+                        >
+                            <div>
+                                <h5 class="text-sm font-bold text-slate-800">
+                                    Tespit Edilen Sorunlar
+                                </h5>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Sorunları önem derecesine ve kategoriye
+                                    göre filtreleyebilirsiniz.
+                                </p>
+                            </div>
+
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <label class="text-xs font-semibold text-slate-600">
+                                    Önem Derecesi
+
+                                    <select
+                                        id="audit-severity-filter"
+                                        class="mt-1 block w-full rounded-lg
+                               border border-slate-200 bg-white
+                               px-3 py-2 text-sm"
+                                    >
+                                        <option value="">Tümü</option>
+                                        <option value="critical">Critical</option>
+                                        <option value="high">High</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="low">Low</option>
+                                    </select>
+                                </label>
+
+                                <label class="text-xs font-semibold text-slate-600">
+                                    Kategori
+
+                                    <select
+                                        id="audit-category-filter"
+                                        class="mt-1 block w-full rounded-lg
+                               border border-slate-200 bg-white
+                               px-3 py-2 text-sm"
+                                    >
+                                        <option value="">Tümü</option>
+                                        <option value="seo">SEO</option>
+                                        <option value="security">Security</option>
+                                        <option value="performance">Performance</option>
+                                        <option value="accessibility">Accessibility</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div
+                            id="audit-issues-list"
+                            class="mt-5 grid gap-3"
+                        ></div>
+
+                        <p
+                            id="audit-issues-empty"
+                            class="mt-5 hidden rounded-xl bg-slate-50
+                   p-5 text-center text-sm text-slate-500"
+                        >
+                            Seçilen filtrelere uygun sorun bulunamadı.
+                        </p>
+                    </div>
+                </div>
+
             </div>
         </div>
     </section>
@@ -1279,4 +1447,705 @@
             }
         })();
     </script>
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+    ></script>
+
+    <script>
+        (() => {
+            'use strict';
+
+            const TOKEN_KEY = 'aura_document_token';
+            const ACTIVE_WEBSITE_KEY = 'aura_active_website_id';
+            const REFRESH_INTERVAL = 5000;
+
+            let activeAuditWebsiteId = null;
+            let activeAuditScanId = null;
+            let auditHistorySignature = null;
+            let auditRefreshRunning = false;
+
+            const insightsPanel = document.getElementById(
+                'audit-insights-panel'
+            );
+
+            const historyStatus = document.getElementById(
+                'audit-history-status'
+            );
+
+            const assessment = document.getElementById(
+                'audit-ai-assessment'
+            );
+
+            const recommendations = document.getElementById(
+                'audit-recommendations'
+            );
+
+            const issuesList = document.getElementById(
+                'audit-issues-list'
+            );
+
+            const issuesEmpty = document.getElementById(
+                'audit-issues-empty'
+            );
+
+            const metricsList = document.getElementById(
+                'audit-metrics'
+            );
+
+            const metricsEmpty = document.getElementById(
+                'audit-metrics-empty'
+            );
+
+            const severityFilter = document.getElementById(
+                'audit-severity-filter'
+            );
+
+            const categoryFilter = document.getElementById(
+                'audit-category-filter'
+            );
+
+            function getAuditToken() {
+                return sessionStorage.getItem(TOKEN_KEY);
+            }
+
+            async function auditApiRequest(path) {
+                const token = getAuditToken();
+
+                if (!token) {
+                    throw new Error(
+                        'Audit verileri için oturum gerekli.'
+                    );
+                }
+
+                const response = await fetch(path, {
+                    headers: {
+                        Accept: 'application/json',
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message
+                        ?? 'Audit verileri alınamadı.'
+                    );
+                }
+
+                return data;
+            }
+
+            function scoreText(value) {
+                const numericValue = Number(value);
+
+                return Number.isFinite(numericValue)
+                    ? String(Math.round(numericValue))
+                    : '--';
+            }
+
+            function formatAuditDate(value) {
+                if (!value) {
+                    return 'Tarih bilinmiyor';
+                }
+
+                return new Date(value).toLocaleDateString(
+                    'tr-TR',
+                    {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                    }
+                );
+            }
+
+            function renderAuditScores(data) {
+                if (!data.scores) {
+                    return;
+                }
+
+                const scorePanel = document.getElementById(
+                    'score-panel'
+                );
+
+                scorePanel.classList.remove('hidden');
+
+                document.getElementById(
+                    'overall-score'
+                ).textContent = scoreText(
+                    data.scores.overall
+                );
+
+                document.getElementById(
+                    'seo-score'
+                ).textContent = scoreText(
+                    data.scores.seo
+                );
+
+                document.getElementById(
+                    'security-score'
+                ).textContent = scoreText(
+                    data.scores.security
+                );
+
+                document.getElementById(
+                    'performance-score'
+                ).textContent = scoreText(
+                    data.scores.performance
+                );
+
+                document.getElementById(
+                    'accessibility-score'
+                ).textContent = scoreText(
+                    data.scores.accessibility
+                );
+
+                document.getElementById(
+                    'scan-completed-at'
+                ).textContent = data.scan.completed_at
+                    ? (
+                        'Tamamlanma: ' +
+                        new Date(
+                            data.scan.completed_at
+                        ).toLocaleString('tr-TR')
+                    )
+                    : '';
+
+                const scoreNote = document.getElementById(
+                    'score-note'
+                );
+
+                scoreNote.textContent = (
+                    'Skorlar kaydedilmiş son audit ' +
+                    'raporuna aittir.'
+                );
+
+                scoreNote.className = (
+                    'mt-4 rounded-xl bg-emerald-50 ' +
+                    'px-4 py-3 text-sm font-medium ' +
+                    'text-emerald-800'
+                );
+            }
+
+            function renderRecommendations(data) {
+                recommendations.replaceChildren();
+
+                const items = (
+                    data.ai_report
+                        ?.priority_recommendations
+                    ?? []
+                );
+
+                assessment.textContent = (
+                    data.ai_report?.general_assessment
+                    ?? 'Henüz bir AI değerlendirmesi bulunmuyor.'
+                );
+
+                if (!items.length) {
+                    const item = document.createElement('li');
+
+                    item.className = (
+                        'rounded-lg bg-white px-3 py-2 ' +
+                        'text-sm text-slate-500'
+                    );
+
+                    item.textContent = (
+                        'Öncelikli öneri bulunmuyor.'
+                    );
+
+                    recommendations.append(item);
+                    return;
+                }
+
+                items.forEach((recommendation) => {
+                    const item = document.createElement('li');
+
+                    item.className = (
+                        'rounded-lg border border-slate-200 ' +
+                        'bg-white px-3 py-2 text-sm ' +
+                        'text-slate-600'
+                    );
+
+                    const code = document.createElement('strong');
+
+                    code.className = (
+                        'mb-1 block text-xs text-slate-800'
+                    );
+
+                    code.textContent = (
+                        recommendation.issue_code
+                    );
+
+                    const text = document.createElement('span');
+
+                    text.textContent = (
+                        recommendation.recommendation
+                    );
+
+                    item.append(code, text);
+                    recommendations.append(item);
+                });
+            }
+
+            function metricValue(metric) {
+                const value = (
+                    metric.value?.value
+                    ?? metric.value
+                );
+
+                if (
+                    value !== null
+                    && typeof value === 'object'
+                ) {
+                    return JSON.stringify(value);
+                }
+
+                return String(value ?? '--');
+            }
+
+            function renderMetrics(data) {
+                metricsList.replaceChildren();
+
+                const metrics = Array.isArray(data.metrics)
+                    ? data.metrics
+                    : [];
+
+                metricsEmpty.classList.toggle(
+                    'hidden',
+                    metrics.length > 0
+                );
+
+                metrics.forEach((metric) => {
+                    const item = document.createElement('div');
+
+                    item.className = (
+                        'rounded-lg border border-slate-200 ' +
+                        'bg-white px-3 py-2'
+                    );
+
+                    const name = document.createElement('span');
+
+                    name.className = (
+                        'block text-xs font-semibold ' +
+                        'text-slate-500'
+                    );
+
+                    name.textContent = (
+                        `${metric.category}: ${metric.key}`
+                    );
+
+                    const value = document.createElement('strong');
+
+                    value.className = (
+                        'mt-1 block text-sm text-slate-800'
+                    );
+
+                    value.textContent = [
+                        metricValue(metric),
+                        metric.unit,
+                    ].filter(Boolean).join(' ');
+
+                    item.append(name, value);
+                    metricsList.append(item);
+                });
+            }
+
+            function severityClass(severity) {
+                const classes = {
+                    critical: (
+                        'bg-red-700 text-white'
+                    ),
+                    high: (
+                        'bg-red-100 text-red-700'
+                    ),
+                    medium: (
+                        'bg-amber-100 text-amber-700'
+                    ),
+                    low: (
+                        'bg-blue-100 text-blue-700'
+                    ),
+                };
+
+                return (
+                    classes[severity]
+                    ?? 'bg-slate-100 text-slate-600'
+                );
+            }
+
+            function renderIssues(data) {
+                issuesList.replaceChildren();
+
+                const issues = Array.isArray(data.issues)
+                    ? data.issues
+                    : [];
+
+                issuesEmpty.classList.toggle(
+                    'hidden',
+                    issues.length > 0
+                );
+
+                issues.forEach((issue) => {
+                    const item = document.createElement('article');
+
+                    item.className = (
+                        'rounded-xl border border-slate-200 ' +
+                        'bg-slate-50 p-4'
+                    );
+
+                    const header = document.createElement('div');
+
+                    header.className = (
+                        'flex flex-wrap items-center gap-2'
+                    );
+
+                    const severity = document.createElement(
+                        'span'
+                    );
+
+                    severity.className = (
+                        'rounded-full px-2.5 py-1 ' +
+                        'text-[10px] font-bold uppercase ' +
+                        severityClass(issue.severity)
+                    );
+
+                    severity.textContent = issue.severity;
+
+                    const category = document.createElement(
+                        'span'
+                    );
+
+                    category.className = (
+                        'rounded-full bg-white px-2.5 py-1 ' +
+                        'text-[10px] font-bold uppercase ' +
+                        'text-slate-600'
+                    );
+
+                    category.textContent = issue.category;
+
+                    const code = document.createElement('strong');
+
+                    code.className = (
+                        'text-sm text-slate-800'
+                    );
+
+                    code.textContent = issue.code;
+
+                    header.append(
+                        severity,
+                        category,
+                        code
+                    );
+
+                    const message = document.createElement('p');
+
+                    message.className = (
+                        'mt-3 text-sm text-slate-600'
+                    );
+
+                    message.textContent = issue.message;
+
+                    item.append(header, message);
+
+                    if (issue.recommendation) {
+                        const recommendation = (
+                            document.createElement('p')
+                        );
+
+                        recommendation.className = (
+                            'mt-2 text-sm font-medium ' +
+                            'text-emerald-700'
+                        );
+
+                        recommendation.textContent = (
+                            'Öneri: ' +
+                            issue.recommendation
+                        );
+
+                        item.append(recommendation);
+                    }
+
+                    if (issue.page_url) {
+                        const link = document.createElement('a');
+
+                        link.href = issue.page_url;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+
+                        link.className = (
+                            'mt-2 block break-all text-xs ' +
+                            'text-blue-600 hover:underline'
+                        );
+
+                        link.textContent = issue.page_url;
+
+                        item.append(link);
+                    }
+
+                    issuesList.append(item);
+                });
+            }
+
+            function renderHistoryChart(history) {
+                if (typeof Chart === 'undefined') {
+                    historyStatus.textContent = (
+                        'Grafik kütüphanesi yüklenemedi.'
+                    );
+
+                    return;
+                }
+
+                const canvas = document.getElementById(
+                    'audit-history-chart'
+                );
+
+                const existingChart = Chart.getChart(canvas);
+
+                if (existingChart) {
+                    existingChart.destroy();
+                }
+
+                new Chart(canvas, {
+                    type: 'line',
+                    data: {
+                        labels: history.map(
+                            (item) => formatAuditDate(
+                                item.scanned_at
+                            )
+                        ),
+                        datasets: [
+                            {
+                                label: 'Genel',
+                                data: history.map(
+                                    (item) => (
+                                        item.overall_score
+                                    )
+                                ),
+                                borderColor: '#0f172a',
+                                backgroundColor: '#0f172a',
+                                borderWidth: 3,
+                            },
+                            {
+                                label: 'SEO',
+                                data: history.map(
+                                    (item) => item.seo_score
+                                ),
+                                borderColor: '#2563eb',
+                                backgroundColor: '#2563eb',
+                            },
+                            {
+                                label: 'Security',
+                                data: history.map(
+                                    (item) => (
+                                        item.security_score
+                                    )
+                                ),
+                                borderColor: '#dc2626',
+                                backgroundColor: '#dc2626',
+                            },
+                            {
+                                label: 'Performance',
+                                data: history.map(
+                                    (item) => (
+                                        item.performance_score
+                                    )
+                                ),
+                                borderColor: '#f59e0b',
+                                backgroundColor: '#f59e0b',
+                            },
+                            {
+                                label: 'Accessibility',
+                                data: history.map(
+                                    (item) => (
+                                        item.accessibility_score
+                                    )
+                                ),
+                                borderColor: '#7c3aed',
+                                backgroundColor: '#7c3aed',
+                            },
+                        ].map((dataset) => ({
+                            ...dataset,
+                            tension: 0.3,
+                            pointRadius: 4,
+                            fill: false,
+                        })),
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'index',
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                            },
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            },
+                        },
+                    },
+                });
+            }
+
+            async function loadAuditDetails() {
+                if (!activeAuditScanId) {
+                    return;
+                }
+
+                const parameters = new URLSearchParams();
+
+                if (severityFilter.value) {
+                    parameters.set(
+                        'severity',
+                        severityFilter.value
+                    );
+                }
+
+                if (categoryFilter.value) {
+                    parameters.set(
+                        'category',
+                        categoryFilter.value
+                    );
+                }
+
+                const query = parameters.toString();
+
+                const data = await auditApiRequest(
+                    `/api/scans/${activeAuditScanId}` +
+                    (query ? `?${query}` : '')
+                );
+
+                renderAuditScores(data);
+                renderRecommendations(data);
+                renderMetrics(data);
+                renderIssues(data);
+            }
+
+            async function loadAuditHistory(websiteId) {
+                const data = await auditApiRequest(
+                    `/api/websites/${websiteId}/audit-history`
+                );
+
+                const history = Array.isArray(data.history)
+                    ? data.history
+                    : [];
+
+                if (!history.length) {
+                    activeAuditScanId = null;
+                    insightsPanel.classList.add('hidden');
+                    return;
+                }
+
+                insightsPanel.classList.remove('hidden');
+
+                historyStatus.textContent = (
+                    `${history.length} audit kaydı`
+                );
+
+                const signature = JSON.stringify(history);
+
+                if (signature !== auditHistorySignature) {
+                    auditHistorySignature = signature;
+                    renderHistoryChart(history);
+                }
+
+                activeAuditScanId = (
+                    history[history.length - 1].scan_id
+                );
+
+                await loadAuditDetails();
+            }
+
+            async function refreshAuditInsights() {
+                if (auditRefreshRunning) {
+                    return;
+                }
+
+                const websiteId = Number(
+                    localStorage.getItem(
+                        ACTIVE_WEBSITE_KEY
+                    )
+                );
+
+                if (
+                    !getAuditToken()
+                    || !Number.isInteger(websiteId)
+                    || websiteId <= 0
+                ) {
+                    insightsPanel.classList.add('hidden');
+                    return;
+                }
+
+                if (websiteId !== activeAuditWebsiteId) {
+                    activeAuditWebsiteId = websiteId;
+                    activeAuditScanId = null;
+                    auditHistorySignature = null;
+                    severityFilter.value = '';
+                    categoryFilter.value = '';
+                }
+
+                auditRefreshRunning = true;
+
+                try {
+                    await loadAuditHistory(websiteId);
+                } catch (error) {
+                    historyStatus.textContent = error.message;
+                } finally {
+                    auditRefreshRunning = false;
+                }
+            }
+
+            severityFilter.addEventListener(
+                'change',
+                () => {
+                    loadAuditDetails().catch((error) => {
+                        historyStatus.textContent = (
+                            error.message
+                        );
+                    });
+                }
+            );
+
+            categoryFilter.addEventListener(
+                'change',
+                () => {
+                    loadAuditDetails().catch((error) => {
+                        historyStatus.textContent = (
+                            error.message
+                        );
+                    });
+                }
+            );
+
+            document.getElementById(
+                'website-list'
+            )?.addEventListener(
+                'click',
+                () => {
+                    window.setTimeout(
+                        refreshAuditInsights,
+                        150
+                    );
+                }
+            );
+
+            const refreshTimer = window.setInterval(
+                refreshAuditInsights,
+                REFRESH_INTERVAL
+            );
+
+            window.addEventListener(
+                'beforeunload',
+                () => window.clearInterval(refreshTimer)
+            );
+
+            refreshAuditInsights();
+        })();
+    </script>
+
 @endpush
