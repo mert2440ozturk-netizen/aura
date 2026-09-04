@@ -70,7 +70,9 @@ class GroqLLMService(LLMServiceInterface):
                 },
             ],
             temperature=0,
-            max_tokens=512,
+            reasoning_effort="low",
+            reasoning_format="hidden",
+            max_completion_tokens=2048,
         )
 
         answer = completion.choices[0].message.content

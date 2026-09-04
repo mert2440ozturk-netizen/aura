@@ -7,6 +7,9 @@ from app.api.internal_rag import router as internal_rag_router
 from app.api.internal_websites import (
     router as internal_websites_router,
 )
+from app.api.internal_ai import (
+    router as internal_ai_router,
+)
 
 
 app = FastAPI(
@@ -17,6 +20,7 @@ app = FastAPI(
 app.include_router(internal_documents_router)
 app.include_router(internal_rag_router)
 app.include_router(internal_websites_router)
+app.include_router(internal_ai_router)
 
 
 @app.get("/health")

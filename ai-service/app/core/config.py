@@ -68,6 +68,41 @@ if not -1 <= RAG_MIN_SIMILARITY <= 1:
         "RAG_MIN_SIMILARITY must be between -1 and 1."
     )
 
+AUDIT_SCORE_WEIGHTS = {
+    "seo": _read_float_setting(
+        "AUDIT_SEO_WEIGHT",
+        0.25,
+    ),
+    "security": _read_float_setting(
+        "AUDIT_SECURITY_WEIGHT",
+        0.30,
+    ),
+    "performance": _read_float_setting(
+        "AUDIT_PERFORMANCE_WEIGHT",
+        0.25,
+    ),
+    "accessibility": _read_float_setting(
+        "AUDIT_ACCESSIBILITY_WEIGHT",
+        0.20,
+    ),
+}
+
+if any(
+    weight < 0 or weight > 1
+    for weight in AUDIT_SCORE_WEIGHTS.values()
+):
+    raise RuntimeError(
+        "Audit score weights must be "
+        "between 0 and 1."
+    )
+
+if abs(
+    sum(AUDIT_SCORE_WEIGHTS.values()) - 1
+) > 0.000001:
+    raise RuntimeError(
+        "Audit score weights must add up to 1."
+    )
+
 DB_HOST = _read_required_setting("DB_HOST")
 DB_PORT = _read_integer_setting("DB_PORT", 5432)
 DB_DATABASE = _read_required_setting("DB_DATABASE")
