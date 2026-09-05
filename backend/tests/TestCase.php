@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 abstract class TestCase extends BaseTestCase
@@ -23,7 +24,12 @@ abstract class TestCase extends BaseTestCase
         DB::purge('sqlite');
         DB::setDefaultConnection('sqlite');
 
-        if (DB::connection()->getDriverName() !== 'sqlite') {
+        Cache::store('array')->flush();
+
+        if (
+            DB::connection()->getDriverName()
+            !== 'sqlite'
+        ) {
             throw new \RuntimeException(
                 'Automated tests must use SQLite.'
             );

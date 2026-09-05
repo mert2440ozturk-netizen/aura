@@ -133,8 +133,8 @@ class UserController extends Controller
              * Kurum yöneticisinin rol veya departman
              * değiştirmeye çalışması doğrulama hatası üretir.
              */
-            $rules['role_id'] = ['prohibited'];
-            $rules['department_id'] = ['prohibited'];
+            $rules['role_id'] = ['missing'];
+            $rules['department_id'] = ['missing'];
         }
 
         $validated = $request->validate($rules);
