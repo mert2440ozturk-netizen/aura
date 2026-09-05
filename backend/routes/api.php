@@ -1,30 +1,35 @@
 <?php
 
+use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\CrossAnalysisController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\UserController;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\CrossAnalysisController;
 use App\Http\Controllers\Api\WebsiteController;
 use App\Http\Controllers\Api\WebsiteScanController;
-use App\Http\Controllers\Api\AuditController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
-Route::post(
-    '/register',
-    [AuthController::class, 'register']
-);
+Route::middleware('throttle:auth')->group(function () {
+    Route::post(
+        '/register',
+        [AuthController::class, 'register']
+    );
 
-Route::post(
-    '/login',
-    [AuthController::class, 'login']
-);
+    Route::post(
+        '/login',
+        [AuthController::class, 'login']
+    );
+});
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware([
+    'auth:sanctum',
+    'throttle:api',
+])->group(function () {
     Route::get('/user', function (Request $request) {
         return $request
             ->user()
@@ -33,9 +38,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/admin/test', function () {
         return response()->json([
-            'message' => (
-            'Admin alanına erişim başarılı.'
-            ),
+            'message' => 'Admin alanına erişim başarılı.',
         ]);
     })->middleware('role:admin');
 
@@ -44,21 +47,22 @@ Route::middleware('auth:sanctum')->group(function () {
         [AuthController::class, 'logout']
     );
 
-    // Bu rotalar auth:sanctum grubunun içinde kalmalıdır.
     Route::apiResource(
         'users',
         UserController::class
     );
 
-    Route::apiResource(
-        'departments',
-        DepartmentController::class
-    );
+    Route::middleware('role:admin')->group(function () {
+        Route::apiResource(
+            'departments',
+            DepartmentController::class
+        );
 
-    Route::apiResource(
-        'roles',
-        RoleController::class
-    );
+        Route::apiResource(
+            'roles',
+            RoleController::class
+        );
+    });
 
     Route::get(
         '/dashboard/summary',
@@ -129,5 +133,4 @@ Route::middleware('auth:sanctum')->group(function () {
         '/websites/{website}/audit-history',
         [AuditController::class, 'history']
     )->whereNumber('website');
-
 });
