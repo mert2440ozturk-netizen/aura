@@ -16,12 +16,15 @@ COPY composer.json composer.lock ./
 RUN composer install \
     --no-interaction \
     --prefer-dist \
-    --optimize-autoloader \
+    --no-dev \
+    --classmap-authoritative \
     --no-scripts
 
 COPY . .
 
-RUN composer dump-autoload --optimize
+RUN composer dump-autoload \
+    --no-dev \
+    --classmap-authoritative
 
 EXPOSE 8080
 

@@ -141,6 +141,41 @@
 
             <div class="mt-6 h-72">
                 <canvas id="daily-ai-chart"></canvas>
+
+                <div
+                    id="daily-ai-empty"
+                    class="hidden h-full place-items-center rounded-xl
+               border border-dashed border-slate-300 bg-slate-50
+               px-6 text-center"
+                >
+                    <div>
+            <span
+                class="mx-auto grid size-12 place-items-center
+                       rounded-full bg-blue-100 text-sm font-black
+                       text-blue-600"
+            >
+                AI
+            </span>
+
+                        <h4 class="mt-4 font-bold text-slate-800">
+                            Henüz AI sorusu bulunmuyor
+                        </h4>
+
+                        <p class="mt-2 text-sm text-slate-500">
+                            Dokümanlarınız hakkında soru sorarak
+                            kullanım grafiğini oluşturmaya başlayın.
+                        </p>
+
+                        <a
+                            href="{{ route('admin.chat.index') }}"
+                            class="mt-4 inline-flex rounded-lg bg-blue-600
+                       px-4 py-2 text-xs font-bold text-white
+                       transition hover:bg-blue-700"
+                        >
+                            Sohbete git
+                        </a>
+                    </div>
+                </div>
             </div>
         </article>
 
@@ -163,6 +198,41 @@
 
             <div class="mt-6 h-72">
                 <canvas id="documents-chart"></canvas>
+
+                <div
+                    id="documents-chart-empty"
+                    class="hidden h-full place-items-center rounded-xl
+               border border-dashed border-slate-300 bg-slate-50
+               px-6 text-center"
+                >
+                    <div>
+            <span
+                class="mx-auto grid size-12 place-items-center
+                       rounded-full bg-purple-100 text-sm font-black
+                       text-purple-600"
+            >
+                DC
+            </span>
+
+                        <h4 class="mt-4 font-bold text-slate-800">
+                            Henüz kullanılan doküman yok
+                        </h4>
+
+                        <p class="mt-2 text-sm text-slate-500">
+                            İlk dokümanınızı yükleyip sohbette kullanarak
+                            doküman kullanım verilerini oluşturun.
+                        </p>
+
+                        <a
+                            href="{{ route('admin.documents.index') }}"
+                            class="mt-4 inline-flex rounded-lg bg-purple-600
+                       px-4 py-2 text-xs font-bold text-white
+                       transition hover:bg-purple-700"
+                        >
+                            Dokümanlara git
+                        </a>
+                    </div>
+                </div>
             </div>
         </article>
     </section>
@@ -190,14 +260,52 @@
 
             <span
                 id="dashboard-data-status"
-                class="text-xs text-slate-500"
+                role="status"
+                aria-live="polite"
+                class="rounded-full bg-slate-100 px-3 py-1
+           text-xs font-semibold text-slate-600"
             >
-                Veriler yükleniyor...
-            </span>
+    Veriler yükleniyor...
+</span>
         </div>
 
         <div class="mx-auto mt-6 h-80 max-w-3xl">
             <canvas id="issues-chart"></canvas>
+
+            <div
+                id="issues-chart-empty"
+                class="hidden h-full place-items-center rounded-xl
+               border border-dashed border-slate-300 bg-slate-50
+               px-6 text-center"
+            >
+                <div>
+            <span
+                class="mx-auto grid size-12 place-items-center
+                       rounded-full bg-orange-100 text-sm font-black
+                       text-orange-600"
+            >
+                AU
+            </span>
+
+                    <h4 class="mt-4 font-bold text-slate-800">
+                        Henüz denetim sonucu bulunmuyor
+                    </h4>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        Bir web sitesi ekleyip ilk denetimi başlatarak
+                        sorun dağılımını görüntüleyin.
+                    </p>
+
+                    <a
+                        href="{{ route('admin.websites.index') }}"
+                        class="mt-4 inline-flex rounded-lg bg-orange-600
+                       px-4 py-2 text-xs font-bold text-white
+                       transition hover:bg-orange-700"
+                    >
+                        Web sitelerine git
+                    </a>
+                </div>
+            </div>
         </div>
     </section>
 @endsection
@@ -221,6 +329,26 @@
                 accessibility: 'Erişilebilirlik',
             };
 
+            function setDashboardStatus(message, type = 'neutral') {
+                const status = document.getElementById(
+                    'dashboard-data-status'
+                );
+
+                const styles = {
+                    neutral: 'bg-slate-100 text-slate-600',
+                    success: 'bg-emerald-50 text-emerald-700',
+                    warning: 'bg-amber-50 text-amber-700',
+                    error: 'bg-red-50 text-red-700',
+                };
+
+                status.className = [
+                    'rounded-full px-3 py-1 text-xs font-semibold',
+                    styles[type] ?? styles.neutral,
+                ].join(' ');
+
+                status.textContent = message;
+            }
+
             function formatDate(value) {
                 return new Intl.DateTimeFormat(
                     'tr-TR',
@@ -242,6 +370,26 @@
                 }
 
                 return new Chart(canvas, configuration);
+            }
+
+            function setChartEmptyState(
+                canvasId,
+                emptyStateId,
+                isEmpty
+            ) {
+                const canvas = document.getElementById(canvasId);
+                const emptyState = document.getElementById(
+                    emptyStateId
+                );
+                const currentChart = Chart.getChart(canvas);
+
+                if (isEmpty && currentChart) {
+                    currentChart.destroy();
+                }
+
+                canvas.classList.toggle('hidden', isEmpty);
+                emptyState.classList.toggle('hidden', !isEmpty);
+                emptyState.classList.toggle('grid', isEmpty);
             }
 
             function renderCards(summary) {
@@ -267,6 +415,20 @@
                 )
                     ? summary.daily_ai_usage
                     : [];
+
+                const hasUsage = usage.some(
+                    (item) => Number(item.count) > 0
+                );
+
+                setChartEmptyState(
+                    'daily-ai-chart',
+                    'daily-ai-empty',
+                    !hasUsage
+                );
+
+                if (!hasUsage) {
+                    return;
+                }
 
                 replaceChart('daily-ai-chart', {
                     type: 'line',
@@ -312,28 +474,50 @@
                     ? summary.most_used_documents
                     : [];
 
-                const chartData = documents.length
-                    ? documents
-                    : [
-                        {
-                            title: 'Henüz kullanım yok',
-                            usage_count: 0,
-                        },
-                    ];
+                const hasDocuments = documents.some(
+                    (item) => Number(item.usage_count) > 0
+                );
+
+                setChartEmptyState(
+                    'documents-chart',
+                    'documents-chart-empty',
+                    !hasDocuments
+                );
+
+                if (!hasDocuments) {
+                    return;
+                }
+
+                const isMobile = window.matchMedia(
+                    '(max-width: 639px)'
+                ).matches;
+
+                const documentLabels = documents.map(
+                    (item) => {
+                        const title = String(
+                            item.title ?? ''
+                        );
+
+                        if (
+                            !isMobile
+                            || title.length <= 20
+                        ) {
+                            return title;
+                        }
+
+                        return `${title.slice(0, 19)}…`;
+                    }
+                );
 
                 replaceChart('documents-chart', {
                     type: 'bar',
                     data: {
-                        labels: chartData.map(
-                            (item) => item.title
-                        ),
+                        labels: documentLabels,
                         datasets: [
                             {
                                 label: 'Kullanım sayısı',
-                                data: chartData.map(
-                                    (item) => (
-                                        item.usage_count
-                                    )
+                                data: documents.map(
+                                    (item) => item.usage_count
                                 ),
                                 backgroundColor: '#7c3aed',
                                 borderRadius: 8,
@@ -344,6 +528,22 @@
                         indexAxis: 'y',
                         responsive: true,
                         maintainAspectRatio: false,
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    title(items) {
+                                        const index = (
+                                            items[0]?.dataIndex
+                                        );
+
+                                        return (
+                                            documents[index]?.title
+                                            ?? ''
+                                        );
+                                    },
+                                },
+                            },
+                        },
                         scales: {
                             x: {
                                 beginAtZero: true,
@@ -362,6 +562,20 @@
                 )
                     ? summary.issues_by_category
                     : [];
+
+                const hasIssues = issues.some(
+                    (item) => Number(item.count) > 0
+                );
+
+                setChartEmptyState(
+                    'issues-chart',
+                    'issues-chart-empty',
+                    !hasIssues
+                );
+
+                if (!hasIssues) {
+                    return;
+                }
 
                 replaceChart('issues-chart', {
                     type: 'bar',
@@ -411,17 +625,11 @@
             }
 
             async function refreshSummary() {
-                const status = document.getElementById(
-                    'dashboard-data-status'
-                );
-
-                const token = sessionStorage.getItem(
-                    TOKEN_KEY
-                );
+                const token = sessionStorage.getItem(TOKEN_KEY);
 
                 if (!token) {
-                    status.textContent = (
-                        'Sunucu verileri gösteriliyor.'
+                    setDashboardStatus(
+                        'Sunucuda kayıtlı son veriler gösteriliyor.'
                     );
 
                     return;
@@ -433,9 +641,7 @@
                         {
                             headers: {
                                 Accept: 'application/json',
-                                Authorization: (
-                                    `Bearer ${token}`
-                                ),
+                                Authorization: `Bearer ${token}`,
                             },
                         }
                     );
@@ -450,21 +656,24 @@
 
                     renderSummary(summary);
 
-                    status.textContent = (
-                        'API verileriyle güncellendi.'
+                    setDashboardStatus(
+                        'API verileriyle güncellendi.',
+                        'success'
                     );
                 } catch (error) {
-                    status.textContent = (
-                        'Son sunucu verileri gösteriliyor.'
+                    setDashboardStatus(
+                        'API bağlantısı kurulamadı; son sunucu '
+                        + 'verileri gösteriliyor.',
+                        'warning'
                     );
                 }
             }
 
             if (typeof Chart === 'undefined') {
-                document.getElementById(
-                    'dashboard-data-status'
-                ).textContent = (
-                    'Grafik kütüphanesi yüklenemedi.'
+                setDashboardStatus(
+                    'Grafik kütüphanesi yüklenemedi. '
+                    + 'Lütfen sayfayı yenileyin.',
+                    'error'
                 );
 
                 return;
